@@ -1,7 +1,7 @@
 {
   "name": "ai-discord-rich-presence",
-  "version": "1.0.0",
-  "description": "macOS CLI utility that shows Claude, Codex, and GPT activity with Discord Rich Presence.",
+  "version": "1.1.0",
+  "description": "macOS and Windows CLI utility that shows Claude, Codex, and GPT activity with Discord Rich Presence.",
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
@@ -15,7 +15,8 @@
     "codex",
     "gpt",
     "chatgpt",
-    "macos"
+    "macos",
+    "windows"
   ],
   "author": "",
   "license": "MIT",

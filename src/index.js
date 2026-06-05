@@ -2,9 +2,8 @@
 
 const fs = require('fs');
 const net = require('net');
-const os = require('os');
 const path = require('path');
-const { execFile } = require('child_process');
+const platform = require('./platform');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT_DIR, 'config.json');
@@ -129,38 +128,6 @@ function loadConfig() {
   };
 }
 
-function listProcesses() {
-  return new Promise((resolve, reject) => {
-    execFile('ps', ['axo', 'pid=,comm=,args='], { maxBuffer: 1024 * 1024 }, (error, stdout) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
-      const processes = stdout
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const match = line.match(/^(\d+)\s+(\S+)\s*(.*)$/);
-          if (!match) {
-            return null;
-          }
-
-          return {
-            pid: Number(match[1]),
-            command: match[2],
-            args: match[3] || '',
-            haystack: `${match[2]} ${match[3] || ''}`.toLowerCase()
-          };
-        })
-        .filter(Boolean);
-
-      resolve(processes);
-    });
-  });
-}
-
 function includesAny(value, needles) {
   return needles.some((needle) => value.includes(needle));
 }
@@ -181,23 +148,30 @@ function processListWithoutSelf(processes) {
   return processes.filter((proc) => proc.pid !== process.pid);
 }
 
+function commandNameOf(command) {
+  return String(command || '').split(/[\\/]/).pop().toLowerCase();
+}
+
 function hasClaudeDesktop(processes) {
   return processes.some((process) =>
     includesAny(process.haystack, [
       '/applications/claude.app/',
       'claude.app/contents/macos/claude',
-      'claude helper'
+      'claude helper',
+      '\\claude.exe',
+      'claude.exe',
+      'claude helper.exe'
     ])
   );
 }
 
 function hasClaudeCli(processes) {
   return processes.some((process) => {
-    const commandName = path.basename(process.command).toLowerCase();
-    const isMacAppProcess = process.haystack.includes('.app/contents/');
+    const commandName = commandNameOf(process.command);
+    const isDesktopAppProcess = process.haystack.includes('.app/contents/') || process.haystack.includes('claude.exe');
 
     return (
-      (commandName === 'claude' && !isMacAppProcess) ||
+      (['claude', 'claude.cmd', 'claude.ps1'].includes(commandName) && !isDesktopAppProcess) ||
       process.haystack.includes('@anthropic-ai/claude-code') ||
       process.haystack.includes('claude-code') ||
       (process.haystack.includes('/.npm/_npx/') && process.haystack.includes('claude'))
@@ -212,8 +186,13 @@ function hasCodeEditor(processes) {
       'visual studio code.app/contents/',
       '/cursor.app/',
       'cursor.app/contents/',
-      'electron.app/contents/macos/electron'
-    ]) && includesAny(process.haystack, ['code', 'cursor', 'visual studio code'])
+      'electron.app/contents/macos/electron',
+      '\\microsoft vs code\\',
+      '\\visual studio code\\',
+      '\\cursor\\',
+      'code.exe',
+      'cursor.exe'
+    ]) && includesAny(process.haystack, ['code', 'cursor', 'visual studio code', 'code.exe', 'cursor.exe'])
   );
 }
 
@@ -222,18 +201,21 @@ function hasCodexDesktop(processes) {
     includesAny(process.haystack, [
       '/applications/codex.app/',
       'codex.app/contents/',
-      'codex helper'
+      'codex helper',
+      '\\codex.exe',
+      'codex.exe',
+      'codex helper.exe'
     ])
   );
 }
 
 function hasCodexCli(processes) {
   return processes.some((process) => {
-    const commandName = path.basename(process.command).toLowerCase();
-    const isMacAppProcess = process.haystack.includes('.app/contents/');
+    const commandName = commandNameOf(process.command);
+    const isDesktopAppProcess = process.haystack.includes('.app/contents/') || process.haystack.includes('codex.exe');
 
     return (
-      (commandName === 'codex' && !isMacAppProcess) ||
+      (['codex', 'codex.cmd', 'codex.ps1'].includes(commandName) && !isDesktopAppProcess) ||
       process.haystack.includes('@openai/codex') ||
       process.haystack.includes('codex-cli')
     );
@@ -245,18 +227,21 @@ function hasGptDesktop(processes) {
     includesAny(process.haystack, [
       '/applications/chatgpt.app/',
       'chatgpt.app/contents/',
-      'chatgpt helper'
+      'chatgpt helper',
+      '\\chatgpt.exe',
+      'chatgpt.exe',
+      'chatgpt helper.exe'
     ])
   );
 }
 
 function hasGptCli(processes) {
   return processes.some((process) => {
-    const commandName = path.basename(process.command).toLowerCase();
-    const isMacAppProcess = process.haystack.includes('.app/contents/');
+    const commandName = commandNameOf(process.command);
+    const isDesktopAppProcess = process.haystack.includes('.app/contents/') || process.haystack.includes('chatgpt.exe');
 
     return (
-      (['gpt', 'chatgpt'].includes(commandName) && !isMacAppProcess) ||
+      (['gpt', 'gpt.cmd', 'gpt.ps1', 'chatgpt', 'chatgpt.cmd', 'chatgpt.ps1'].includes(commandName) && !isDesktopAppProcess) ||
       process.haystack.includes('@openai/gpt') ||
       process.haystack.includes('chatgpt-cli')
     );
@@ -475,28 +460,6 @@ function decodePackets(buffer) {
   };
 }
 
-function getIpcPaths() {
-  const bases = [
-    process.env.XDG_RUNTIME_DIR,
-    process.env.TMPDIR,
-    os.tmpdir(),
-    '/tmp',
-    '/var/tmp',
-    '/usr/tmp'
-  ].filter(Boolean);
-
-  const uniqueBases = [...new Set(bases.map((base) => base.replace(/\/$/, '')))];
-  const paths = [];
-
-  for (const base of uniqueBases) {
-    for (let index = 0; index < 10; index += 1) {
-      paths.push(path.join(base, `discord-ipc-${index}`));
-    }
-  }
-
-  return paths;
-}
-
 class DiscordRpcClient {
   constructor(clientId, label) {
     this.clientId = clientId;
@@ -509,7 +472,7 @@ class DiscordRpcClient {
   }
 
   async connect() {
-    const paths = getIpcPaths();
+    const paths = platform.getIpcPaths();
     let lastError = null;
 
     for (const ipcPath of paths) {
@@ -857,7 +820,7 @@ async function main() {
 
   async function refreshPresence() {
     try {
-      const processes = processListWithoutSelf(await listProcesses());
+      const processes = processListWithoutSelf(await platform.listProcesses());
       const environment = detectEnvironment(processes);
       const claudeActivity = detectClaudeActivity(environment, config.states);
       const codexActivity = detectCodexActivity(environment, config.states);

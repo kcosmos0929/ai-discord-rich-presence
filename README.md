@@ -1,6 +1,6 @@
 # AI Discord Rich Presence
 
-macOS에서 Claude, Claude Code, Codex, ChatGPT/GPT 작업 상태를 Discord Rich Presence로 보여주는 작은 Node.js CLI 유틸리티입니다.
+macOS와 Windows에서 Claude, Claude Code, Codex, ChatGPT/GPT 작업 상태를 Discord Rich Presence로 보여주는 작은 Node.js CLI 유틸리티입니다.
 
 Discord 사용자 계정 토큰은 절대 사용하지 않습니다. Discord Developer Portal에서 만든 Application의 Client ID만 사용하고, 로컬 Discord 데스크톱 앱의 RPC IPC에만 연결합니다.
 
@@ -23,7 +23,7 @@ Discord 사용자 계정 토큰은 절대 사용하지 않습니다. Discord Dev
 
 ## 요구사항
 
-- macOS
+- macOS 또는 Windows 10/11
 - Node.js 18 이상
 - Discord 데스크톱 앱
 
@@ -40,9 +40,17 @@ cd presence-for-discord
 
 Node.js가 없다면 설치합니다.
 
+macOS:
+
 ```bash
 brew install node
 ```
+
+Windows:
+
+1. [Node.js 공식 사이트](https://nodejs.org/)에서 LTS 버전을 설치합니다.
+2. 새 PowerShell 또는 명령 프롬프트를 엽니다.
+3. 아래 명령으로 설치를 확인합니다.
 
 확인:
 
@@ -110,6 +118,21 @@ npm start
 
 ```bash
 node src/index.js
+```
+
+OS별 실행 스크립트도 들어 있습니다.
+
+macOS:
+
+```bash
+chmod +x run-macos.sh
+./run-macos.sh
+```
+
+Windows:
+
+```bat
+run-windows.bat
 ```
 
 정상 연결되면 터미널에 Discord RPC 연결 로그가 표시됩니다.
@@ -230,7 +253,15 @@ docs/status.txt
 
 ## 감지 방식
 
-이 유틸리티는 macOS의 `ps` 결과를 읽어 실행 중인 프로세스를 판단합니다.
+이 유틸리티는 운영체제별 프로세스 목록을 읽어 실행 중인 앱을 판단합니다.
+
+- macOS: `ps axo pid=,comm=,args=`
+- Windows: PowerShell `Get-CimInstance Win32_Process`
+
+Discord RPC 연결도 OS별 경로를 사용합니다.
+
+- macOS: `/tmp/discord-ipc-0` 계열 Unix socket
+- Windows: `\\?\pipe\discord-ipc-0` 계열 named pipe
 
 감지 대상:
 
@@ -253,11 +284,22 @@ docs/status.txt
 - 외부 서버로 데이터를 전송하지 않습니다.
 - status 파일에 민감한 내용을 적으면 Discord 상태로 노출될 수 있습니다.
 
+## OS별 릴리즈 파일
+
+GitHub Releases를 만든다면 아래처럼 OS별 압축 파일을 올리는 것을 권장합니다.
+
+- `ai-discord-rich-presence-macos.tar.gz`
+- `ai-discord-rich-presence-windows.zip`
+
+두 파일 모두 같은 소스 코드를 담고 있지만, macOS 사용자는 `run-macos.sh`, Windows 사용자는 `run-windows.bat`로 시작할 수 있습니다.
+
 ## 문제 해결
 
 `Discord IPC 소켓을 찾을 수 없습니다`
 
 Discord 데스크톱 앱이 켜져 있는지 확인하세요. 브라우저 Discord만 열려 있으면 안 됩니다.
+
+Windows에서 같은 오류가 나면 Discord 데스크톱 앱을 완전히 종료한 뒤 다시 실행해보세요. Microsoft Store 버전과 일반 설치 버전이 섞여 있으면 named pipe가 예상과 다르게 뜰 수 있습니다.
 
 `config.json의 clientId에 ... 입력해 주세요`
 
