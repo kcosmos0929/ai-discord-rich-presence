@@ -1,0 +1,72 @@
+{
+  "clientId": "YOUR_DISCORD_APPLICATION_CLIENT_ID",
+  "codexClientId": "",
+  "gptClientId": "",
+  "combinedClientId": "",
+  "refreshIntervalSeconds": 15,
+  "funStateRefreshMinutes": 15,
+  "wikiStatusPath": "",
+  "wikiStatusPathClaude": "",
+  "wikiStatusPathCodex": "",
+  "wikiStatusPathGpt": "",
+  "statusMaxLength": 120,
+  "states": {
+    "claudeDesktop": "Claude 작업 중",
+    "claudeCode": "Claude Code 작업 중",
+    "aiCodingSession": "AI coding session",
+    "claudeAndCodex": "Claude + Codex 페어 프로그래밍 중",
+    "aiCouncil": "AI 삼자 회의 중",
+    "codexDesktop": "Codex가 설계도를 펼치는 중",
+    "codexCli": "Codex가 패치를 준비하는 중",
+    "gptDesktop": "ChatGPT가 아이디어를 휘젓는 중",
+    "gptCli": "GPT가 초안을 굴리는 중"
+  },
+  "details": {
+    "claude": "Claude",
+    "codex": "Codex",
+    "gpt": "GPT",
+    "combined": "Claude + Codex"
+  },
+  "largeImageKeys": {
+    "claude": "",
+    "codex": "",
+    "gpt": "",
+    "combined": ""
+  },
+  "largeImageTexts": {
+    "claude": "Claude",
+    "codex": "Codex",
+    "gpt": "GPT",
+    "combined": "Claude + Codex"
+  },
+  "funStates": {
+    "claude": [
+      "문맥을 데우는 중",
+      "토큰을 예쁘게 접는 중",
+      "생각을 가지런히 정리하는 중",
+      "답변의 모서리를 다듬는 중",
+      "긴 문장을 짧게 설득하는 중"
+    ],
+    "codex": [
+      "패치를 예열하는 중",
+      "diff를 반짝이게 닦는 중",
+      "테스트와 협상하는 중",
+      "버그의 퇴근길을 안내하는 중",
+      "코드 냄새를 환기하는 중"
+    ],
+    "combined": [
+      "AI 페어 세션 가동 중",
+      "두 모델이 화이트보드 앞에 선 중",
+      "설계와 패치가 악수하는 중",
+      "문제의 가장자리를 만져보는 중",
+      "생각과 코드가 같은 박자로 걷는 중"
+    ],
+    "gpt": [
+      "아이디어를 탄산수처럼 올리는 중",
+      "초안을 부드럽게 반죽하는 중",
+      "문장의 온도를 맞추는 중",
+      "가능성의 가지를 펼치는 중",
+      "생각에 작은 조명을 켜는 중"
+    ]
+  }
+}
